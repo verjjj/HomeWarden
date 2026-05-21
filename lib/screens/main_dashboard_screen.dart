@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../data/app_state.dart';
 import '../widgets/app_bottom_nav.dart';
+import '../widgets/app_top_actions.dart';
 import '../utils/date_formatters.dart';
 
 class MainDashboardScreen extends StatefulWidget {
@@ -26,24 +27,12 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('HomeWarden'),
+        title: const Text('HomeWarden', style: TextStyle(fontSize: 18)),
         backgroundColor: const Color(0xFF6366F1),
         foregroundColor: Colors.white,
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.smart_toy_outlined),
-            onPressed: _showAiAssistantDialog,
-          ),
-          IconButton(
-            icon: const Icon(Icons.account_circle_outlined),
-            onPressed: () => Navigator.pushNamed(context, '/profile'),
-          ),
-          IconButton(
-            icon: const Icon(Icons.pie_chart_outline),
-            onPressed: () => Navigator.pushNamed(context, '/budget'),
-          ),
-        ],
+        centerTitle: false,
+        actionsIconTheme: const IconThemeData(size: 22),
+        actions: AppTopActions.build(context),
       ),
       body: AnimatedBuilder(
         animation: _appState,
@@ -192,6 +181,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
   }
 
   Widget _buildNotesBlock() {
+    final events = _appState.calendarEventLinesForDay(_selectedDay);
     final notes = _appState.notesForDay(_selectedDay);
     return Card(
       child: Padding(
@@ -212,11 +202,29 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                 ),
               ],
             ),
-            if (notes.isEmpty) const Text('Нет заметок'),
-            ...notes.map((note) => Padding(
+            if (events.isNotEmpty) ...[
+              const Text(
+                'События',
+                style: TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF6366F1)),
+              ),
+              ...events.map(
+                (line) => Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text('• $line'),
+                ),
+              ),
+              if (notes.isNotEmpty) const SizedBox(height: 8),
+            ],
+            if (notes.isNotEmpty) ...[
+              const Text('Заметки', style: TextStyle(fontWeight: FontWeight.w600)),
+              ...notes.map(
+                (note) => Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text('• ${note.text}'),
-                )),
+                ),
+              ),
+            ],
+            if (events.isEmpty && notes.isEmpty) const Text('Нет событий и заметок'),
           ],
         ),
       ),
@@ -282,29 +290,6 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
     );
   }
 
-  void _showAiAssistantDialog() {
-    final tips = _appState.aiAssistantTips();
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('ИИ-ассистент HomeWarden'),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: tips.map((tip) => Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text('• $tip'),
-            )).toList(),
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Понятно')),
-        ],
-      ),
-    );
-  }
 }
 
 class NotificationItem {

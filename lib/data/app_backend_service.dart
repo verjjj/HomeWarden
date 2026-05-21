@@ -3,13 +3,14 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'api_config.dart';
 import 'app_state.dart';
 
 class AppBackendService {
   AppBackendService({http.Client? client}) : _client = client ?? http.Client();
 
   final http.Client _client;
-  static const String _baseUrl = 'http://localhost:8080/homewarden_api';
+  static const String _baseUrl = ApiConfig.baseUrl;
 
   Future<void> saveResource({
     required String email,
@@ -144,6 +145,32 @@ class AppBackendService {
     );
   }
 
+  Future<void> deleteResource({
+    required String email,
+    required String clientId,
+  }) async {
+    await _post(
+      'delete_resource.php',
+      {
+        'email': email,
+        'client_id': clientId,
+      },
+    );
+  }
+
+  Future<void> deleteFinanceOperation({
+    required String email,
+    required String clientId,
+  }) async {
+    await _post(
+      'delete_finance_operation.php',
+      {
+        'email': email,
+        'client_id': clientId,
+      },
+    );
+  }
+
   Future<UserSnapshot> loadUserData(String email) async {
     final uri = Uri.parse('$_baseUrl/load_user_data.php');
     final response = await _client
@@ -253,16 +280,15 @@ class UserSnapshot {
       return null;
     }
 
-    final resourcesRaw = (json['resources'] as List?) ?? const [];
-    final subscriptionsRaw = (json['subscriptions'] as List?) ?? const [];
-    final operationsRaw = (json['operations'] as List?) ?? const [];
-    final notesRaw = (json['notes'] as List?) ?? const [];
-    final budgetsRaw = (json['budget_plan'] as List?) ?? const [];
-    final categoriesRaw = (json['categories'] as List?) ?? const [];
+    List<Map<String, dynamic>> rows(dynamic raw) {
+      if (raw is! List) return const [];
+      return raw
+          .where((item) => item is Map)
+          .map((item) => Map<String, dynamic>.from(item as Map))
+          .toList();
+    }
 
-    final resources = resourcesRaw
-        .whereType<Map>()
-        .map((raw) => raw.cast<String, dynamic>())
+    final resources = rows(json['resources'])
         .map(
           (row) => ResourceItem(
             id: row['client_id']?.toString() ?? 'resource-${row['id']}',
@@ -277,9 +303,7 @@ class UserSnapshot {
         )
         .toList();
 
-    final subscriptions = subscriptionsRaw
-        .whereType<Map>()
-        .map((raw) => raw.cast<String, dynamic>())
+    final subscriptions = rows(json['subscriptions'])
         .map(
           (row) => SubscriptionItem(
             id: row['client_id']?.toString() ?? 'subscription-${row['id']}',
@@ -294,9 +318,7 @@ class UserSnapshot {
         )
         .toList();
 
-    final operations = operationsRaw
-        .whereType<Map>()
-        .map((raw) => raw.cast<String, dynamic>())
+    final operations = rows(json['operations'])
         .map(
           (row) => FinanceOperation(
             id: row['client_id']?.toString() ?? 'operation-${row['id']}',
@@ -309,9 +331,7 @@ class UserSnapshot {
         )
         .toList();
 
-    final notes = notesRaw
-        .whereType<Map>()
-        .map((raw) => raw.cast<String, dynamic>())
+    final notes = rows(json['notes'])
         .map(
           (row) => CalendarNote(
             id: row['client_id']?.toString() ?? 'note-${row['id']}',
@@ -322,8 +342,7 @@ class UserSnapshot {
         .toList();
 
     final budget = <String, double>{};
-    for (final raw in budgetsRaw.whereType<Map>()) {
-      final row = raw.cast<String, dynamic>();
+    for (final row in rows(json['budget_plan'])) {
       final category = row['category']?.toString() ?? '';
       if (category.isEmpty) continue;
       budget[category] = _toDouble(row['planned_amount']);
@@ -331,8 +350,7 @@ class UserSnapshot {
 
     final incomeCategories = <String>[];
     final expenseCategories = <String>[];
-    for (final raw in categoriesRaw.whereType<Map>()) {
-      final row = raw.cast<String, dynamic>();
+    for (final row in rows(json['categories'])) {
       final title = row['title']?.toString() ?? '';
       if (title.isEmpty) continue;
       final isIncome = _toBool(row['is_income']);

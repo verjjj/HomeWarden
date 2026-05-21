@@ -23,14 +23,19 @@ try {
     $pdo = getDbConnection();
     $userId = getUserIdByEmail($pdo, $email);
 
-    $stmt = $pdo->prepare(
-        'DELETE FROM subscriptions
-         WHERE user_id = :user_id AND client_id = :client_id'
-    );
-    $stmt->execute([
-        'user_id' => $userId,
-        'client_id' => $clientId,
-    ]);
+    if (tableHasColumn($pdo, 'subscriptions', 'client_id')) {
+        $stmt = $pdo->prepare(
+            'DELETE FROM subscriptions WHERE user_id = :user_id AND client_id = :client_id'
+        );
+        $stmt->execute(['user_id' => $userId, 'client_id' => $clientId]);
+    } elseif (preg_match('/^subscription-(\d+)$/', $clientId, $m)) {
+        $stmt = $pdo->prepare(
+            'DELETE FROM subscriptions WHERE user_id = :user_id AND id = :id'
+        );
+        $stmt->execute(['user_id' => $userId, 'id' => (int)$m[1]]);
+    } else {
+        fail('Не удалось определить подписку для удаления');
+    }
 
     ok(['message' => 'Подписка удалена']);
 } catch (Throwable $e) {

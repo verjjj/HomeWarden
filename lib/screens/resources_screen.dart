@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../data/app_state.dart';
 import 'add_resource_screen.dart';
 import '../widgets/app_bottom_nav.dart';
+import '../widgets/app_top_actions.dart';
 import '../utils/date_formatters.dart';
 
 class ResourcesScreen extends StatefulWidget {
@@ -35,26 +36,19 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Ресурсы'),
+        title: const Text('Ресурсы', style: TextStyle(fontSize: 18)),
         backgroundColor: const Color(0xFF6366F1),
         foregroundColor: Colors.white,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.filter_list),
-            onPressed: () => _showFilterDialog(),
-          ),
-          IconButton(
-            icon: const Icon(Icons.account_circle_outlined),
-            onPressed: () => Navigator.pushNamed(context, '/profile'),
-          ),
-        ],
+        centerTitle: false,
+        actionsIconTheme: const IconThemeData(size: 22),
+        actions: AppTopActions.build(context),
       ),
       body: AnimatedBuilder(
         animation: _appState,
         builder: (context, _) => Column(
           children: [
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
               child: TextField(
                 onChanged: (value) => setState(() => _searchQuery = value),
                 decoration: InputDecoration(
@@ -62,6 +56,41 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
                   prefixIcon: const Icon(Icons.search),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Text('Категория:', style: TextStyle(fontWeight: FontWeight.bold)),
+                      const Spacer(),
+                      TextButton.icon(
+                        onPressed: _showReceiptImportDialog,
+                        icon: const Icon(Icons.receipt_long, size: 18),
+                        label: const Text('Считать чек'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: _categories.map((cat) {
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: FilterChip(
+                            label: Text(cat),
+                            selected: _selectedCategory == cat,
+                            onSelected: (_) => setState(() => _selectedCategory = cat),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                ],
               ),
             ),
             Expanded(
@@ -96,7 +125,21 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
                           ),
                         ],
                       ),
-                      trailing: isCritical ? const Icon(Icons.warning, color: Colors.red) : null,
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (isCritical)
+                            const Padding(
+                              padding: EdgeInsets.only(right: 4),
+                              child: Icon(Icons.warning, color: Colors.red),
+                            ),
+                          IconButton(
+                            icon: const Icon(Icons.delete_outline, color: Colors.red),
+                            tooltip: 'Удалить',
+                            onPressed: () => _showDeleteResourceDialog(resource),
+                          ),
+                        ],
+                      ),
                       onTap: () => Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -123,34 +166,24 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
     );
   }
 
-  void _showFilterDialog() {
+  void _showDeleteResourceDialog(ResourceItem resource) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Категория'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: _categories.map((cat) {
-            return RadioListTile<String>(
-              title: Text(cat),
-              value: cat,
-              groupValue: _selectedCategory,
-              onChanged: (value) {
-                if (value != null) {
-                  setState(() => _selectedCategory = value);
-                  Navigator.pop(ctx);
-                }
-              },
-            );
-          }).toList(),
-        ),
+        title: const Text('Удалить ресурс'),
+        content: Text('Вы уверены, что хотите удалить «${resource.name}»?'),
         actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Отмена')),
           TextButton(
             onPressed: () {
+              _appState.removeResource(resource.id);
               Navigator.pop(ctx);
-              _showReceiptImportDialog();
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Ресурс удален')),
+              );
             },
-            child: const Text('Считать чек (ИИ)'),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Удалить'),
           ),
         ],
       ),

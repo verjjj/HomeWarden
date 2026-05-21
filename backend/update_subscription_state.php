@@ -25,21 +25,38 @@ if ($email === '' || $clientId === '' || $nextBilling === '') {
 try {
     $pdo = getDbConnection();
     $userId = getUserIdByEmail($pdo, $email);
+    $lastCharged = ($lastChargedAt === null || trim((string)$lastChargedAt) === '') ? null : $lastChargedAt;
 
-    $stmt = $pdo->prepare(
-        'UPDATE subscriptions
-         SET is_paused = :is_paused,
-             next_billing = :next_billing,
-             last_charged_at = :last_charged_at
-         WHERE user_id = :user_id AND client_id = :client_id'
-    );
-    $stmt->execute([
+    $params = [
         'is_paused' => $isPaused,
         'next_billing' => $nextBilling,
-        'last_charged_at' => ($lastChargedAt === null || trim((string)$lastChargedAt) === '') ? null : $lastChargedAt,
+        'last_charged_at' => $lastCharged,
         'user_id' => $userId,
-        'client_id' => $clientId,
-    ]);
+    ];
+
+    if (tableHasColumn($pdo, 'subscriptions', 'client_id')) {
+        $stmt = $pdo->prepare(
+            'UPDATE subscriptions
+             SET is_paused = :is_paused,
+                 next_billing = :next_billing,
+                 last_charged_at = :last_charged_at
+             WHERE user_id = :user_id AND client_id = :client_id'
+        );
+        $params['client_id'] = $clientId;
+        $stmt->execute($params);
+    } elseif (preg_match('/^subscription-(\d+)$/', $clientId, $m)) {
+        $stmt = $pdo->prepare(
+            'UPDATE subscriptions
+             SET is_paused = :is_paused,
+                 next_billing = :next_billing,
+                 last_charged_at = :last_charged_at
+             WHERE user_id = :user_id AND id = :id'
+        );
+        $params['id'] = (int)$m[1];
+        $stmt->execute($params);
+    } else {
+        fail('Не удалось определить подписку для обновления');
+    }
 
     ok(['message' => 'Состояние подписки обновлено']);
 } catch (Throwable $e) {

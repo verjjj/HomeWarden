@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:hwversion3/hwversion3.dart';
 import '../data/app_state.dart';
+import '../widgets/app_top_actions.dart';
 import '../utils/date_formatters.dart';
 
 class AddResourceScreen extends StatefulWidget {
@@ -69,6 +71,34 @@ class _AddResourceScreenState extends State<AddResourceScreen> {
     return true;
   }
 
+  void _confirmDeleteResource() {
+    final id = widget.resourceId;
+    if (id == null) return;
+    final name = _nameController.text.trim();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Удалить ресурс'),
+        content: Text('Вы уверены, что хотите удалить «$name»?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Отмена')),
+          TextButton(
+            onPressed: () {
+              _appState.removeResource(id);
+              Navigator.pop(ctx);
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Ресурс удален')),
+              );
+            },
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Удалить'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _handleAdd() {
     if (!_validateFields()) return;
     _appState.upsertResource(
@@ -106,6 +136,20 @@ class _AddResourceScreenState extends State<AddResourceScreen> {
     );
   }
 
+  Future<void> _openReceiptCamera() async {
+    final text = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(builder: (_) => const ReceiptCameraScreen()),
+    );
+    if (!mounted || text == null || text.trim().isEmpty) return;
+
+    _appState.importReceiptText(text);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Позиции из чека добавлены в ресурсы')),
+    );
+    Navigator.pop(context);
+  }
+
   void _handleReplenish() {
     final resource = _editingResource;
     final amount = double.tryParse(_actionAmountController.text);
@@ -130,9 +174,12 @@ class _AddResourceScreenState extends State<AddResourceScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Добавить ресурс'),
+        title: const Text('Добавить ресурс', style: TextStyle(fontSize: 18)),
         backgroundColor: const Color(0xFF6366F1),
         foregroundColor: Colors.white,
+        centerTitle: false,
+        actionsIconTheme: const IconThemeData(size: 22),
+        actions: AppTopActions.build(context),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -266,8 +313,33 @@ class _AddResourceScreenState extends State<AddResourceScreen> {
                 border: OutlineInputBorder(),
               ),
             ),
-            const SizedBox(height: 32),
-            // Кнопки ДОБАВИТЬ / УБАВИТЬ
+            const SizedBox(height: 24),
+            OutlinedButton.icon(
+              onPressed: _openReceiptCamera,
+              icon: const Icon(Icons.camera_alt_outlined),
+              label: const Text('Сделать фото чека'),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                side: const BorderSide(color: Color(0xFF6366F1)),
+                foregroundColor: const Color(0xFF6366F1),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+            if (widget.resourceId != null) ...[
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: _confirmDeleteResource,
+                icon: const Icon(Icons.delete_outline),
+                label: const Text('Удалить ресурс'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.red,
+                  side: const BorderSide(color: Colors.red),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+            ],
+            const SizedBox(height: 24),
             Row(
               children: [
                 Expanded(
@@ -275,14 +347,15 @@ class _AddResourceScreenState extends State<AddResourceScreen> {
                     onPressed: _handleAdd,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF6366F1),
+                      foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
                     child: const Text(
-                      'Добавить',
-                      style: TextStyle(fontSize: 16),
+                      'Сохранить',
+                      style: TextStyle(fontSize: 16, color: Colors.white),
                     ),
                   ),
                 ),

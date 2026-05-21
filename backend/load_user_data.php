@@ -22,37 +22,46 @@ try {
     $pdo = getDbConnection();
     $userId = getUserIdByEmail($pdo, $email);
 
+    $hasResourceClientId = tableHasColumn($pdo, 'resources', 'client_id');
+    $hasSubClientId = tableHasColumn($pdo, 'subscriptions', 'client_id');
+    $hasOpClientId = tableHasColumn($pdo, 'finance_operations', 'client_id');
+    $hasNoteClientId = tableHasColumn($pdo, 'calendar_notes', 'client_id');
+
+    $resourceCols = $hasResourceClientId
+        ? 'id, client_id, name, category, unit, quantity, critical_level, expiry_date, created_at'
+        : 'id, name, category, unit, quantity, critical_level, expiry_date, created_at';
     $resources = $pdo->prepare(
-        'SELECT id, client_id, name, category, unit, quantity, critical_level, expiry_date, created_at
-         FROM resources
-         WHERE user_id = :user_id
-         ORDER BY created_at DESC'
+        "SELECT $resourceCols FROM resources WHERE user_id = :user_id ORDER BY created_at DESC"
     );
     $resources->execute(['user_id' => $userId]);
+    $resourcesRows = attachClientIds($resources->fetchAll(), 'resource');
 
+    $subCols = $hasSubClientId
+        ? 'id, client_id, name, category, price, period_months, next_billing, is_paused, last_charged_at, created_at'
+        : 'id, name, category, price, period_months, next_billing, is_paused, last_charged_at, created_at';
     $subscriptions = $pdo->prepare(
-        'SELECT id, client_id, name, category, price, period_months, next_billing, is_paused, last_charged_at, created_at
-         FROM subscriptions
-         WHERE user_id = :user_id
-         ORDER BY created_at DESC'
+        "SELECT $subCols FROM subscriptions WHERE user_id = :user_id ORDER BY created_at DESC"
     );
     $subscriptions->execute(['user_id' => $userId]);
+    $subscriptionsRows = attachClientIds($subscriptions->fetchAll(), 'subscription');
 
+    $opCols = $hasOpClientId
+        ? 'id, client_id, is_income, amount, category, operation_date, description, created_at'
+        : 'id, is_income, amount, category, operation_date, description, created_at';
     $operations = $pdo->prepare(
-        'SELECT id, client_id, is_income, amount, category, operation_date, description, created_at
-         FROM finance_operations
-         WHERE user_id = :user_id
-         ORDER BY operation_date DESC, created_at DESC'
+        "SELECT $opCols FROM finance_operations WHERE user_id = :user_id ORDER BY operation_date DESC, created_at DESC"
     );
     $operations->execute(['user_id' => $userId]);
+    $operationsRows = attachClientIds($operations->fetchAll(), 'operation');
 
+    $noteCols = $hasNoteClientId
+        ? 'id, client_id, note_date, note_text, created_at'
+        : 'id, note_date, note_text, created_at';
     $notes = $pdo->prepare(
-        'SELECT id, client_id, note_date, note_text, created_at
-         FROM calendar_notes
-         WHERE user_id = :user_id
-         ORDER BY note_date DESC, created_at DESC'
+        "SELECT $noteCols FROM calendar_notes WHERE user_id = :user_id ORDER BY note_date DESC, created_at DESC"
     );
     $notes->execute(['user_id' => $userId]);
+    $notesRows = attachClientIds($notes->fetchAll(), 'note');
 
     $now = new DateTime('now');
     $periodMonth = $now->format('Y-m');
@@ -77,10 +86,10 @@ try {
 
     ok([
         'data' => [
-            'resources' => $resources->fetchAll(),
-            'subscriptions' => $subscriptions->fetchAll(),
-            'operations' => $operations->fetchAll(),
-            'notes' => $notes->fetchAll(),
+            'resources' => $resourcesRows,
+            'subscriptions' => $subscriptionsRows,
+            'operations' => $operationsRows,
+            'notes' => $notesRows,
             'budget_plan' => $budget->fetchAll(),
             'categories' => $categories->fetchAll(),
         ],

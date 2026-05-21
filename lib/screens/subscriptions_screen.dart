@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../data/app_state.dart';
 import '../widgets/app_bottom_nav.dart';
+import '../widgets/app_top_actions.dart';
 import '../utils/date_formatters.dart';
 
 class SubscriptionsScreen extends StatefulWidget {
@@ -32,20 +33,13 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     return Scaffold(
       backgroundColor: Colors.grey[100],
       appBar: AppBar(
-        title: const Text('Подписки'),
+        title: const Text('Подписки', style: TextStyle(fontSize: 18)),
         backgroundColor: Colors.grey[850],
         foregroundColor: Colors.white,
         elevation: 0,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.filter_list),
-            onPressed: () => _showFilterDialog(),
-          ),
-          IconButton(
-            icon: const Icon(Icons.account_circle_outlined),
-            onPressed: () => Navigator.pushNamed(context, '/profile'),
-          ),
-        ],
+        centerTitle: false,
+        actionsIconTheme: const IconThemeData(size: 22),
+        actions: AppTopActions.build(context),
       ),
       body: AnimatedBuilder(
         animation: _appState,
@@ -95,14 +89,37 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
               ],
             ),
           ),
-          // Список подписок
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Категория:', style: TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: _categories.map((cat) {
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: FilterChip(
+                          label: Text(cat),
+                          selected: _selectedCategory == cat,
+                          onSelected: (_) => setState(() => _selectedCategory = cat),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ],
+            ),
+          ),
           Expanded(
             child: ListView.builder(
               padding: const EdgeInsets.all(16),
               itemCount: _filteredSubscriptions.length,
               itemBuilder: (context, index) {
                 final sub = _filteredSubscriptions[index];
-                final daysLeft = sub.nextBilling.difference(DateTime.now()).inDays;
                 return Card(
                   elevation: 2,
                   margin: const EdgeInsets.only(bottom: 12),
@@ -176,20 +193,6 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                               'След. списание: ${_formatDate(sub.nextBilling)}',
                               style: TextStyle(fontSize: 14, color: Colors.grey[600]),
                             ),
-                            if (daysLeft <= 3 && daysLeft >= 0) ...[
-                              const SizedBox(width: 12),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: Colors.orange[100],
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  'через $daysLeft дн.',
-                                  style: const TextStyle(fontSize: 12, color: Colors.orange),
-                                ),
-                              ),
-                            ],
                           ],
                         ),
                         const SizedBox(height: 12),
@@ -239,31 +242,6 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         child: const Icon(Icons.add, color: Colors.white),
       ),
       bottomNavigationBar: const AppBottomNav(currentIndex: 2),
-    );
-  }
-
-  void _showFilterDialog() {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Категория'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: _categories.map((cat) {
-            return RadioListTile<String>(
-              title: Text(cat),
-              value: cat,
-              groupValue: _selectedCategory,
-              onChanged: (value) {
-                if (value != null) {
-                  setState(() => _selectedCategory = value);
-                  Navigator.pop(ctx);
-                }
-              },
-            );
-          }).toList(),
-        ),
-      ),
     );
   }
 

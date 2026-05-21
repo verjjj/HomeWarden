@@ -54,17 +54,21 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     _appState.updateUserProfile(email: email);
+    var loadMessage = 'Вход выполнен';
     try {
-      await _appState.loadUserData();
-    } catch (_) {
+      loadMessage = await _appState.loadUserData();
+    } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Вход выполнен, но данные из БД не загрузились')),
+        SnackBar(content: Text('Вход выполнен, но данные не загрузились: $e')),
       );
+      Navigator.pushReplacementNamed(context, '/dashboard');
+      return;
     }
 
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Вход выполнен')),
+      SnackBar(content: Text(loadMessage)),
     );
     Navigator.pushReplacementNamed(context, '/dashboard');
   }
@@ -73,12 +77,12 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: 40),
+              const SizedBox(height: 24),
               // Заголовок
               const Text(
                 'Вход в систему',
@@ -134,13 +138,18 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              // Ссылка на регистрацию
               TextButton(
-                onPressed: () {
-                  Navigator.pushNamed(context, '/register');
-                },
-                child: const Text('Нет аккаунта? Зарегистрироваться'),
+                onPressed: () => Navigator.pushNamed(context, '/register'),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+                ),
+                child: const Text(
+                  'Нет аккаунта?\nЗарегистрироваться',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 15, height: 1.3),
+                ),
               ),
+              const SizedBox(height: 16),
             ],
           ),
         ),

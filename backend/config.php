@@ -63,3 +63,33 @@ function getUserIdByEmail(PDO $pdo, string $email): int
     }
     return (int)$row['id'];
 }
+
+function tableHasColumn(PDO $pdo, string $table, string $column): bool
+{
+    $stmt = $pdo->prepare(
+        'SELECT COUNT(*) AS cnt
+         FROM information_schema.COLUMNS
+         WHERE TABLE_SCHEMA = :schema
+           AND TABLE_NAME = :table
+           AND COLUMN_NAME = :column'
+    );
+    $stmt->execute([
+        'schema' => DB_NAME,
+        'table' => $table,
+        'column' => $column,
+    ]);
+    $row = $stmt->fetch();
+    return isset($row['cnt']) && (int)$row['cnt'] > 0;
+}
+
+/** @param array<int, array<string, mixed>> $rows */
+function attachClientIds(array $rows, string $prefix): array
+{
+    foreach ($rows as &$row) {
+        if (empty($row['client_id']) && isset($row['id'])) {
+            $row['client_id'] = $prefix . '-' . $row['id'];
+        }
+    }
+    unset($row);
+    return $rows;
+}

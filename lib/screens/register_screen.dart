@@ -65,17 +65,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
 
     _appState.updateUserProfile(email: email);
+    var loadMessage = 'Регистрация выполнена';
     try {
-      await _appState.loadUserData();
-    } catch (_) {
+      loadMessage = await _appState.loadUserData();
+    } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Регистрация выполнена, но данные из БД не загрузились')),
+        SnackBar(content: Text('Регистрация выполнена, но данные не загрузились: $e')),
       );
+      Navigator.pushNamedAndRemoveUntil(context, '/dashboard', (route) => false);
+      return;
     }
 
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Регистрация выполнена')),
+      SnackBar(content: Text(loadMessage)),
     );
     Navigator.pushNamedAndRemoveUntil(context, '/dashboard', (route) => false);
   }
@@ -84,19 +88,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: 20),
-              // Кнопка "Назад"
-              IconButton(
-                icon: const Icon(Icons.arrow_back),
-                onPressed: () => Navigator.pop(context),
+              Align(
                 alignment: Alignment.centerLeft,
+                child: IconButton(
+                  icon: const Icon(Icons.arrow_back),
+                  onPressed: () => Navigator.pop(context),
+                ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 12),
               // Заголовок
               const Text(
                 'Регистрация',
@@ -177,8 +181,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 onPressed: () {
                   Navigator.popUntil(context, (route) => route.isFirst);
                 },
-                child: const Text('Вернуться на главную'),
+                child: const Text('Вернуться на главную', textAlign: TextAlign.center),
               ),
+              const SizedBox(height: 16),
             ],
           ),
         ),

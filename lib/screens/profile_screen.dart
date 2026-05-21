@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../data/app_state.dart';
+import '../widgets/app_top_actions.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -9,9 +10,12 @@ class ProfileScreen extends StatelessWidget {
     final appState = AppState.instance;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Профиль'),
+        title: const Text('Профиль', style: TextStyle(fontSize: 18)),
         backgroundColor: const Color(0xFF6366F1),
         foregroundColor: Colors.white,
+        centerTitle: false,
+        actionsIconTheme: const IconThemeData(size: 22),
+        actions: AppTopActions.build(context, showProfile: false),
       ),
       body: AnimatedBuilder(
         animation: appState,

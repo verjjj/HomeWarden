@@ -167,7 +167,14 @@ class AppState extends ChangeNotifier {
       item.quantity = quantity;
       item.criticalLevel = criticalLevel;
       item.expiryDate = expiryDate;
+      _persistResource(item);
     }
+    notifyListeners();
+  }
+
+  void removeResource(String id) {
+    resources.removeWhere((item) => item.id == id);
+    _persist(() => _backendService.deleteResource(email: userEmail, clientId: id));
     notifyListeners();
   }
 
@@ -325,6 +332,12 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void removeOperation(String id) {
+    operations.removeWhere((item) => item.id == id);
+    _persist(() => _backendService.deleteFinanceOperation(email: userEmail, clientId: id));
+    notifyListeners();
+  }
+
   double totalIncome() => operations.where((o) => o.isIncome).fold(0, (s, o) => s + o.amount);
   double totalExpense() => operations.where((o) => !o.isIncome).fold(0, (s, o) => s + o.amount);
   double balance() => totalIncome() - totalExpense();
@@ -354,6 +367,29 @@ class AppState extends ChangeNotifier {
   List<CalendarNote> notesForDay(DateTime day) {
     final d = DateUtils.dateOnly(day);
     return notes.where((note) => DateUtils.isSameDay(note.date, d)).toList();
+  }
+
+  List<String> calendarEventLinesForDay(DateTime day) {
+    final d = DateUtils.dateOnly(day);
+    final lines = <String>[];
+
+    for (final resource in resources) {
+      if (resource.expiryDate != null && DateUtils.isSameDay(resource.expiryDate, d)) {
+        lines.add('Срок годности: ${resource.name}');
+      }
+      final forecast = forecastResourceEndDate(resource);
+      if (forecast != null && DateUtils.isSameDay(forecast, d)) {
+        lines.add('Прогноз окончания: ${resource.name}');
+      }
+    }
+
+    for (final sub in subscriptions) {
+      if (DateUtils.isSameDay(sub.nextBilling, d)) {
+        lines.add('Списание подписки: ${sub.name}');
+      }
+    }
+
+    return lines;
   }
 
   bool hasEventsOnDay(DateTime day) {
@@ -441,8 +477,10 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> loadUserData() async {
-    if (userEmail.trim().isEmpty || userEmail == 'user@example.com') return;
+  Future<String> loadUserData() async {
+    if (userEmail.trim().isEmpty || userEmail == 'user@example.com') {
+      return 'Пользователь не авторизован';
+    }
     final snapshot = await _backendService.loadUserData(userEmail);
 
     resources
@@ -484,6 +522,9 @@ class AppState extends ChangeNotifier {
     }
 
     notifyListeners();
+
+    return 'Загружено: ресурсов ${resources.length}, подписок ${subscriptions.length}, '
+        'операций ${operations.length}, заметок ${notes.length}';
   }
 
   void _persistResource(ResourceItem resource) {
@@ -535,8 +576,8 @@ class AppState extends ChangeNotifier {
     if (userEmail.trim().isEmpty || userEmail == 'user@example.com') {
       return;
     }
-    call().catchError((_) {
-      // Silent to keep UX stable; data still stays in local memory.
+    call().catchError((error) {
+      debugPrint('Ошибка сохранения в БД: $error');
     });
   }
 }

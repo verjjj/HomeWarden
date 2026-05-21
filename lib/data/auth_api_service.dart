@@ -3,6 +3,8 @@ import 'dart:async';
 
 import 'package:http/http.dart' as http;
 
+import 'api_config.dart';
+
 class AuthApiService {
   AuthApiService({http.Client? client}) : _client = client ?? http.Client();
 
@@ -10,7 +12,7 @@ class AuthApiService {
 
   // Keep localhost and use USB reverse tunnel for phone:
   // adb reverse tcp:8080 tcp:80
-  static const String _baseUrl = 'http://localhost:8080/homewarden_api';
+  static const String _baseUrl = ApiConfig.baseUrl;
 
   Future<String?> register({
     required String email,

@@ -47,6 +47,45 @@ try {
         'password_hash' => password_hash($password, PASSWORD_DEFAULT),
     ]);
 
+    $userId = (int)$pdo->lastInsertId();
+    $periodMonth = (new DateTime('now'))->format('Y-m');
+
+    $incomeDefaults = ['Зарплата', 'Премия', 'Подарок', 'Фриланс'];
+    $expenseDefaults = ['Продукты', 'Подписки', 'Транспорт', 'Развлечения', 'Здоровье'];
+    $budgetDefaults = [
+        'Продукты' => 15000,
+        'Подписки' => 1500,
+        'Транспорт' => 3000,
+        'Развлечения' => 5000,
+        'Здоровье' => 2000,
+    ];
+
+    $catStmt = $pdo->prepare(
+        'INSERT INTO finance_categories (user_id, title, is_income)
+         VALUES (:user_id, :title, :is_income)
+         ON DUPLICATE KEY UPDATE title = VALUES(title)'
+    );
+    foreach ($incomeDefaults as $title) {
+        $catStmt->execute(['user_id' => $userId, 'title' => $title, 'is_income' => 1]);
+    }
+    foreach ($expenseDefaults as $title) {
+        $catStmt->execute(['user_id' => $userId, 'title' => $title, 'is_income' => 0]);
+    }
+
+    $budgetStmt = $pdo->prepare(
+        'INSERT INTO budget_plans (user_id, category, planned_amount, period_month)
+         VALUES (:user_id, :category, :planned_amount, :period_month)
+         ON DUPLICATE KEY UPDATE planned_amount = VALUES(planned_amount)'
+    );
+    foreach ($budgetDefaults as $category => $amount) {
+        $budgetStmt->execute([
+            'user_id' => $userId,
+            'category' => $category,
+            'planned_amount' => $amount,
+            'period_month' => $periodMonth,
+        ]);
+    }
+
     ok(['message' => 'Регистрация успешна']);
 } catch (Throwable $e) {
     fail('Ошибка сервера: ' . $e->getMessage(), 500);

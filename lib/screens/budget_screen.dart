@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../data/app_state.dart';
+import '../widgets/app_top_actions.dart';
 
 class BudgetScreen extends StatefulWidget {
   const BudgetScreen({super.key});
@@ -22,17 +23,26 @@ class _BudgetScreenState extends State<BudgetScreen> {
     return Scaffold(
       backgroundColor: Colors.grey[100],
       appBar: AppBar(
-        title: const Text('Бюджет'),
+        title: const Text('Бюджет', style: TextStyle(fontSize: 18)),
         backgroundColor: Colors.grey[850],
         foregroundColor: Colors.white,
         elevation: 0,
-        actions: [
-          IconButton(
-            onPressed: _showCalculationsHelp,
-            icon: const Icon(Icons.help_outline),
-            tooltip: 'Как считаются показатели',
-          ),
-        ],
+        centerTitle: false,
+        actionsIconTheme: const IconThemeData(size: 22),
+        actions: AppTopActions.build(
+          context,
+          leading: [
+            IconButton(
+              onPressed: _showCalculationsHelp,
+              icon: const Icon(Icons.help_outline, size: 22),
+              tooltip: 'Как считаются показатели',
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            ),
+          ],
+          showBudget: false,
+        ),
       ),
       body: AnimatedBuilder(
         animation: _appState,
@@ -61,23 +71,27 @@ class _BudgetScreenState extends State<BudgetScreen> {
                   borderRadius: BorderRadius.circular(4),
                 ),
                 const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Доходы: ${_income.toStringAsFixed(0)} ₽',
-                      style: const TextStyle(color: Colors.white70),
-                    ),
-                    Text(
-                      _canPlanMore >= 0
-                          ? 'Можно еще запланировать: ${_canPlanMore.toStringAsFixed(0)} ₽'
-                          : 'План превышает доходы на ${(-_canPlanMore).toStringAsFixed(0)} ₽',
-                      style: TextStyle(
-                        color: _canPlanMore >= 0 ? Colors.greenAccent : Colors.orangeAccent,
-                        fontSize: 12,
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Доходы: ${_income.toStringAsFixed(0)} ₽',
+                        style: const TextStyle(color: Colors.white70),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 6),
+                      Text(
+                        _canPlanMore >= 0
+                            ? 'Можно еще запланировать: ${_canPlanMore.toStringAsFixed(0)} ₽'
+                            : 'План превышает доходы на ${(-_canPlanMore).toStringAsFixed(0)} ₽',
+                        style: TextStyle(
+                          color: _canPlanMore >= 0 ? Colors.greenAccent : Colors.orangeAccent,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),

@@ -21,35 +21,52 @@ $quantity = (float)($input['quantity'] ?? 0);
 $criticalLevel = (float)($input['critical_level'] ?? 0);
 $expiryDate = $input['expiry_date'] ?? null;
 
-if ($email === '' || $clientId === '' || $name === '' || $category === '' || $unit === '') {
+if ($email === '' || $name === '' || $category === '' || $unit === '') {
     fail('Недостаточно данных');
 }
 
 try {
     $pdo = getDbConnection();
     $userId = getUserIdByEmail($pdo, $email);
+    $expiry = ($expiryDate === null || trim((string)$expiryDate) === '') ? null : $expiryDate;
 
-    $stmt = $pdo->prepare(
-        'INSERT INTO resources (user_id, client_id, name, category, unit, quantity, critical_level, expiry_date)
-         VALUES (:user_id, :client_id, :name, :category, :unit, :quantity, :critical_level, :expiry_date)
-         ON DUPLICATE KEY UPDATE
-           name = VALUES(name),
-           category = VALUES(category),
-           unit = VALUES(unit),
-           quantity = VALUES(quantity),
-           critical_level = VALUES(critical_level),
-           expiry_date = VALUES(expiry_date)'
-    );
-    $stmt->execute([
-        'user_id' => $userId,
-        'client_id' => $clientId,
-        'name' => $name,
-        'category' => $category,
-        'unit' => $unit,
-        'quantity' => $quantity,
-        'critical_level' => $criticalLevel,
-        'expiry_date' => ($expiryDate === null || trim((string)$expiryDate) === '') ? null : $expiryDate,
-    ]);
+    if (tableHasColumn($pdo, 'resources', 'client_id') && $clientId !== '') {
+        $stmt = $pdo->prepare(
+            'INSERT INTO resources (user_id, client_id, name, category, unit, quantity, critical_level, expiry_date)
+             VALUES (:user_id, :client_id, :name, :category, :unit, :quantity, :critical_level, :expiry_date)
+             ON DUPLICATE KEY UPDATE
+               name = VALUES(name),
+               category = VALUES(category),
+               unit = VALUES(unit),
+               quantity = VALUES(quantity),
+               critical_level = VALUES(critical_level),
+               expiry_date = VALUES(expiry_date)'
+        );
+        $stmt->execute([
+            'user_id' => $userId,
+            'client_id' => $clientId,
+            'name' => $name,
+            'category' => $category,
+            'unit' => $unit,
+            'quantity' => $quantity,
+            'critical_level' => $criticalLevel,
+            'expiry_date' => $expiry,
+        ]);
+    } else {
+        $stmt = $pdo->prepare(
+            'INSERT INTO resources (user_id, name, category, unit, quantity, critical_level, expiry_date)
+             VALUES (:user_id, :name, :category, :unit, :quantity, :critical_level, :expiry_date)'
+        );
+        $stmt->execute([
+            'user_id' => $userId,
+            'name' => $name,
+            'category' => $category,
+            'unit' => $unit,
+            'quantity' => $quantity,
+            'critical_level' => $criticalLevel,
+            'expiry_date' => $expiry,
+        ]);
+    }
 
     ok(['message' => 'Ресурс сохранен']);
 } catch (Throwable $e) {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../data/app_state.dart';
 import '../widgets/app_bottom_nav.dart';
+import '../widgets/app_top_actions.dart';
 import '../utils/date_formatters.dart';
 
 class OperationsScreen extends StatefulWidget {
@@ -36,16 +37,13 @@ class _OperationsScreenState extends State<OperationsScreen> {
     return Scaffold(
       backgroundColor: Colors.grey[100],
       appBar: AppBar(
-        title: const Text('Операции'),
+        title: const Text('Операции', style: TextStyle(fontSize: 18)),
         backgroundColor: Colors.grey[850],
         foregroundColor: Colors.white,
         elevation: 0,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.account_circle_outlined),
-            onPressed: () => Navigator.pushNamed(context, '/profile'),
-          ),
-        ],
+        centerTitle: false,
+        actionsIconTheme: const IconThemeData(size: 22),
+        actions: AppTopActions.build(context),
       ),
       body: AnimatedBuilder(
         animation: _appState,
@@ -70,16 +68,24 @@ class _OperationsScreenState extends State<OperationsScreen> {
           ),
           // Фильтры
           Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const Text('Тип операции:', style: TextStyle(fontWeight: FontWeight.bold)),
-                const SizedBox(width: 12),
+                const SizedBox(height: 8),
                 SegmentedButton<String>(
+                  style: SegmentedButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
                   segments: const [
                     ButtonSegment(value: 'Все', label: Text('Все')),
                     ButtonSegment(value: 'Доходы', label: Text('Доходы')),
-                    ButtonSegment(value: 'Расходы', label: Text('Расходы')),
+                    ButtonSegment(
+                      value: 'Расходы',
+                      label: Text('Расходы', overflow: TextOverflow.ellipsis),
+                    ),
                   ],
                   selected: <String>{_filterType},
                   onSelectionChanged: (set) => setState(() => _filterType = set.first),
@@ -110,21 +116,31 @@ class _OperationsScreenState extends State<OperationsScreen> {
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                     subtitle: Text(t.description),
-                    trailing: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.end,
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          '${t.isIncome ? '+' : '-'} ${t.amount.toStringAsFixed(0)} ₽',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: t.isIncome ? Colors.green : Colors.red,
-                            fontSize: 16,
-                          ),
+                        Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              '${t.isIncome ? '+' : '-'} ${t.amount.toStringAsFixed(0)} ₽',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: t.isIncome ? Colors.green : Colors.red,
+                                fontSize: 16,
+                              ),
+                            ),
+                            Text(
+                              formatRuDate(t.date),
+                              style: const TextStyle(fontSize: 12, color: Colors.grey),
+                            ),
+                          ],
                         ),
-                        Text(
-                          formatRuDate(t.date),
-                          style: const TextStyle(fontSize: 12, color: Colors.grey),
+                        IconButton(
+                          icon: const Icon(Icons.delete_outline, color: Colors.red),
+                          tooltip: 'Удалить',
+                          onPressed: () => _showDeleteOperationDialog(t),
                         ),
                       ],
                     ),
@@ -164,6 +180,33 @@ class _OperationsScreenState extends State<OperationsScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  void _showDeleteOperationDialog(FinanceOperation operation) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Удалить операцию'),
+        content: Text(
+          'Удалить ${operation.isIncome ? 'доход' : 'расход'} '
+          '«${operation.category}» на ${operation.amount.toStringAsFixed(0)} ₽?',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Отмена')),
+          TextButton(
+            onPressed: () {
+              _appState.removeOperation(operation.id);
+              Navigator.pop(ctx);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Операция удалена')),
+              );
+            },
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Удалить'),
+          ),
+        ],
       ),
     );
   }
